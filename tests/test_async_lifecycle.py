@@ -214,3 +214,24 @@ async def test_timeout_only_stops_its_waiter(fp, monkeypatch, kind, method):
     assert await process.communicate(timeout=0) == (b"output", None)
     assert await process.wait(timeout=0) == 7
     eof.assert_called_once_with()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pending", [{"wait": 0}, {"callback": lambda process: None}])
+async def test_communicate_with_input_and_pending_process(fp, pending):
+    fp.register(
+        ["worker"],
+        stdout=b"ready ",
+        stderr=b"diagnostic",
+        stdin_callable=lambda data: {"stdout": data},
+        **pending,
+    )
+    process = await asyncio.create_subprocess_exec(
+        "worker",
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    output = await asyncio.wait_for(process.communicate(input=b"reply"), timeout=2)
+    assert output == (b"ready reply", b"diagnostic")
+    assert process.returncode == 0
