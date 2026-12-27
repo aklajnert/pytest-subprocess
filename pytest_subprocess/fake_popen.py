@@ -375,13 +375,16 @@ class AsyncFakePopen(FakePopen):
         self, input: OPTIONAL_TEXT = None, timeout: Optional[float] = None
     ) -> Tuple[AnyType, AnyType]:
         if input:
-            # streams were fed with eof, need to be reopened
-            await self._reopen_streams()
+            # Only completed processes have already fed EOF. Reading an open
+            # stream here would wait for the very execution started below.
+            completed = self.returncode is not None
+            if completed:
+                await self._reopen_streams()
 
             self._handle_stdin(input)
 
-            # feed eof one more time as streams were opened
-            self._finalize_streams()
+            if completed:
+                self._finalize_streams()
         await self._finalize(timeout)
         stdout = self.stdout
         stderr = self.stderr
