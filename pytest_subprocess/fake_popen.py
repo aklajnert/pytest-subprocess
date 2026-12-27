@@ -113,9 +113,14 @@ class FakePopen:
                 self.stdout = self._extend_stream_from_dict(
                     callable_output, "stdout", self.stdout
                 )
-                self.stderr = self._extend_stream_from_dict(
-                    callable_output, "stderr", self.stderr
-                )
+                if self.__kwargs and self.__kwargs.get("stderr") == subprocess.STDOUT:
+                    self.stdout = self._extend_stream_from_dict(
+                        callable_output, "stderr", self.stdout, destination="stdout"
+                    )
+                else:
+                    self.stderr = self._extend_stream_from_dict(
+                        callable_output, "stderr", self.stderr
+                    )
 
     def _finalize_thread(self, timeout: Optional[float]) -> None:
         if self.__thread is None:
@@ -129,11 +134,20 @@ class FakePopen:
             raise self.__thread.exception
 
     def _extend_stream_from_dict(
-        self, dictionary: Dict[str, AnyType], key: str, stream: Optional[BUFFER]
+        self,
+        dictionary: Dict[str, AnyType],
+        key: str,
+        stream: Optional[BUFFER],
+        destination: Optional[str] = None,
     ) -> Optional[BUFFER]:
         data = dictionary.get(key)
         if data:
-            return self._prepare_buffer(input=data, io_base=stream)
+            target = (self.__kwargs or {}).get(destination or key)
+            if target == subprocess.PIPE:
+                return self._prepare_buffer(input=data, io_base=stream)
+            writer = self._get_io_writer(target)
+            if writer is not None:
+                self._write_to_buffer(data, writer)
         return stream
 
     def poll(self) -> Optional[int]:
@@ -266,8 +280,8 @@ class FakePopen:
         if isinstance(input, bytes) and self.text_mode:
             input = input.decode(self._encoding, self._errors)
 
-        if input and self.__universal_newlines and isinstance(input, str):
-            input = input.replace("\r\n", "\n")
+        if input and self.text_mode and isinstance(input, str):
+            input = input.replace("\r\n", "\n").replace("\r", "\n")
 
         if (
             io_base
@@ -311,26 +325,15 @@ class FakePopen:
     def _write_to_buffer(self, data: OPTIONAL_TEXT_OR_ITERABLE, buffer: IO) -> None:
         if data is None:
             return
-        binary_mode = "b" in buffer.mode
-        if isinstance(data, (list, tuple)):
-            self._write_lines(buffer, data, binary_mode)
-        else:
-            self._write_value(buffer, data, binary_mode)
-
-    def _write_lines(self, buffer: IO, lines: Sequence[AnyType], binary: bool) -> None:
-        if binary:
-            buffer.writelines([self._to_bytes_value(line) + b"\n" for line in lines])
-        else:
-            buffer.writelines([self._to_text_value(line) + "\n" for line in lines])
-
-    def _write_value(self, buffer: IO, value: AnyType, binary: bool) -> None:
-        if binary:
-            buffer.write(self._to_bytes_value(value))
-        else:
-            buffer.write(self._to_text_value(value))
-
-    def _to_text_value(self, value: AnyType) -> str:
-        return value if isinstance(value, str) else str(value)
+        # A child writes bytes without the parent's text conversion. Duplicate
+        # the descriptor so closing our writer leaves the caller's file open.
+        with os.fdopen(os.dup(buffer.fileno()), "wb") as binary_buffer:
+            if isinstance(data, (list, tuple)):
+                binary_buffer.writelines(
+                    [self._to_bytes_value(line) + b"\n" for line in data]
+                )
+            else:
+                binary_buffer.write(self._to_bytes_value(data))
 
     def _to_bytes_value(self, value: AnyType) -> bytes:
         if isinstance(value, bytes):
@@ -393,13 +396,16 @@ class AsyncFakePopen(FakePopen):
         self, input: OPTIONAL_TEXT = None, timeout: Optional[float] = None
     ) -> Tuple[AnyType, AnyType]:
         if input:
-            # streams were fed with eof, need to be reopened
-            await self._reopen_streams()
+            # Only completed processes have already fed EOF. Reading an open
+            # stream here would wait for the very execution started below.
+            completed = self.returncode is not None
+            if completed:
+                await self._reopen_streams()
 
             self._handle_stdin(input)
 
-            # feed eof one more time as streams were opened
-            self._finalize_streams()
+            if completed:
+                self._finalize_streams()
         await self._finalize(timeout)
         stdout = self.stdout
         stderr = self.stderr

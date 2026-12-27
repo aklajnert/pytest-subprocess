@@ -1,0 +1,6 @@
+message: Fix asyncio communicate(input=...) hanging with piped output and a
+  registered wait or callback.
+pr_ids:
+- '225'
+timestamp: 1798313638
+type: bug
