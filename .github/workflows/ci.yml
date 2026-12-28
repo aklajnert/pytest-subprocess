@@ -16,15 +16,16 @@ jobs:
   test:
     runs-on: ${{ matrix.platform }}
     strategy:
+      fail-fast: false
       max-parallel: 4
       matrix:
         platform: [ ubuntu-latest, macos-latest, windows-latest ]
         python-version: [ '3.11', '3.12', '3.13', '3.14', '3.15', 'pypy3.11']
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Setup Nox
-        uses: wntrblm/nox@2024.10.09
+        uses: wntrblm/nox@2026.12.24
         with:
           python-versions: ${{ matrix.python-version }}
       - name: Run tests
@@ -37,9 +38,9 @@ jobs:
   test-uv-venv:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
       - name: Run tests inside uv venv
         run: |
           uv venv -p 3.12
@@ -50,9 +51,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Setup Nox
-        uses: wntrblm/nox@2024.10.09
+        uses: wntrblm/nox@2026.12.24
         with:
           python-versions: "3.12"
       - name: Run mypy
@@ -62,9 +63,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Setup Nox
-        uses: wntrblm/nox@2024.10.09
+        uses: wntrblm/nox@2026.12.24
         with:
           python-versions: "3.12"
       - name: Run flake8
@@ -74,9 +75,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Setup Nox
-        uses: wntrblm/nox@2024.10.09
+        uses: wntrblm/nox@2026.12.24
         with:
           python-versions: "3.12"
       - name: Build docs
