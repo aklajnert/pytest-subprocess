@@ -10,7 +10,8 @@ import pytest
 @pytest.mark.parametrize("fake", [False, True], ids=["real", "fake"])
 @pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
 @pytest.mark.parametrize(
-    "destination", ["file", "pipe", "devnull", "merged-file", "merged-pipe"]
+    "destination",
+    ["file", "fd", "pipe", "devnull", "merged-file", "merged-fd", "merged-pipe"],
 )
 @pytest.mark.parametrize("stream", ["stdout", "stderr"])
 async def test_stdin_callback_respects_output_destination(
@@ -40,9 +41,11 @@ async def test_stdin_callback_respects_output_destination(
     with tempfile.TemporaryFile("w+b") as output_file:
         target = {
             "file": output_file,
+            "fd": output_file.fileno(),
             "pipe": subprocess.PIPE,
             "devnull": subprocess.DEVNULL,
             "merged-file": output_file,
+            "merged-fd": output_file.fileno(),
             "merged-pipe": subprocess.PIPE,
         }[destination]
         kwargs = dict(
@@ -73,5 +76,6 @@ async def test_stdin_callback_respects_output_destination(
         else:
             assert actual == (None, None)
         output_file.seek(0)
-        assert output_file.read() == (expected if destination.endswith("file") else b"")
+        redirected = destination.endswith(("file", "fd"))
+        assert output_file.read() == (expected if redirected else b"")
         assert process.returncode == 0
