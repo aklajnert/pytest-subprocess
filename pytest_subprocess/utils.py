@@ -72,56 +72,57 @@ class Command:
             # straightforward matching
             return True
 
-        for i, command_elem in enumerate(norm_command):
+        if not any(isinstance(elem, Any) for elem in norm_command):
+            return False
+
+        # Keep every possible argument position: the first matching argument
+        # after a wildcard need not be the one that completes the command.
+        reachable = [True] + [False] * len(norm_other)
+        for command_elem in norm_command:
             if isinstance(command_elem, Any):
-                next_command_elem = self._get_next_command_elem(i)
-                if next_command_elem is None:
-                    if not self._are_thresholds_ok(command_elem, len(norm_other)):
-                        return False
-                    return True
-                else:
-                    next_matching_elem = self._get_next_matching_elem_index(
-                        norm_other, next_command_elem
-                    )
-                    if next_matching_elem is None:
-                        return False
-                    else:
-                        if not self._are_thresholds_ok(
-                            command_elem, next_matching_elem
-                        ):
-                            return False
-
-                        norm_other = norm_other[next_matching_elem:]
+                reachable = self._match_wildcard(command_elem, reachable)
             else:
-                if len(norm_other) == 0 or norm_other.pop(0) != command_elem:
-                    return False
+                reachable = [False] + [
+                    possible and command_elem == argument
+                    for possible, argument in zip(reachable, norm_other)
+                ]
 
-        return len(norm_other) == 0
+            if not any(reachable):
+                return False
+
+        return reachable[-1]
 
     def __iter__(self) -> Iterator[ARGUMENT]:
         return iter(self.command)
 
     @staticmethod
-    def _are_thresholds_ok(command_elem: "Any", value: int) -> bool:
-        if command_elem.max is not None and value > command_elem.max:
-            return False
-        if command_elem.min is not None and value < command_elem.min:
-            return False
-        return True
+    def _match_wildcard(command_elem: "Any", reachable: Sequence[bool]) -> list[bool]:
+        size = len(reachable)
+        minimum = max(command_elem.min or 0, 0)
+        maximum = size - 1 if command_elem.max is None else command_elem.max
+        # Add intervals rather than trying each wildcard length recursively.
+        # Overlapping intervals share the same following argument positions.
+        differences = [0] * (size + 1)
+        for index, possible in enumerate(reachable):
+            if possible:
+                start = index + minimum
+                end = min(index + maximum, size - 1)
+                if start <= end:
+                    differences[start] += 1
+                    differences[end + 1] -= 1
+
+        result = []
+        count = 0
+        for difference in differences[:-1]:
+            count += difference
+            result.append(count > 0)
+        return result
 
     def _get_next_command_elem(self, index: int) -> Optional[ARGUMENT]:
         try:
             return self.command[index + 1]
         except IndexError:
             return None
-
-    @staticmethod
-    def _get_next_matching_elem_index(
-        other: Sequence[ARGUMENT], elem: ARGUMENT
-    ) -> Optional[int]:
-        return next(
-            (i for i, other_elem in enumerate(other) if elem == other_elem), None
-        )
 
     @staticmethod
     def _split(command: str) -> Sequence[str]:
