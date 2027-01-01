@@ -1,0 +1,5 @@
+message: Fix the pre-commit CI build by updating Black used by blacken-docs.
+pr_ids:
+- '228'
+timestamp: 1798818518
+type: other
