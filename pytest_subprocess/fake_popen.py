@@ -249,7 +249,10 @@ class FakePopen:
             return dict(**kwargs)
 
     @staticmethod
-    def _get_io_writer(stream: AnyType) -> Optional[IO]:
+    def _get_io_writer(stream: AnyType) -> Optional[Union[IO, int]]:
+        # PIPE, STDOUT and DEVNULL are negative integers.
+        if isinstance(stream, int) and stream >= 0:
+            return stream
         if callable(getattr(stream, "write", None)) and isinstance(
             getattr(stream, "mode", None), str
         ):
@@ -322,12 +325,15 @@ class FakePopen:
             return b""
         return data
 
-    def _write_to_buffer(self, data: OPTIONAL_TEXT_OR_ITERABLE, buffer: IO) -> None:
+    def _write_to_buffer(
+        self, data: OPTIONAL_TEXT_OR_ITERABLE, buffer: Union[IO, int]
+    ) -> None:
         if data is None:
             return
         # A child writes bytes without the parent's text conversion. Duplicate
         # the descriptor so closing our writer leaves the caller's file open.
-        with os.fdopen(os.dup(buffer.fileno()), "wb") as binary_buffer:
+        fd = buffer if isinstance(buffer, int) else buffer.fileno()
+        with os.fdopen(os.dup(fd), "wb") as binary_buffer:
             if isinstance(data, (list, tuple)):
                 binary_buffer.writelines(
                     [self._to_bytes_value(line) + b"\n" for line in data]
