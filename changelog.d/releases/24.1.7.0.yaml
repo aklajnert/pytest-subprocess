@@ -1,0 +1,78 @@
+entries:
+  bug:
+  - message: Honor integer file descriptors passed as stdout or stderr.
+    pr_ids:
+    - '227'
+    timestamp: 1798815555
+  - message: Fix command wildcards rejecting repeated matching arguments.
+    pr_ids:
+    - '226'
+    timestamp: 1798701820
+  - message: Fix asyncio communicate(input=...) hanging with piped output and a 
+      registered wait or callback.
+    pr_ids:
+    - '225'
+    timestamp: 1798313638
+  - message: Route stdin callback output to the configured stdout and stderr 
+      destinations.
+    pr_ids:
+    - '222'
+    timestamp: 1795448555
+  - message: Preserve output bytes when redirecting to text-mode files.
+    pr_ids:
+    - '220'
+    timestamp: 1794794243
+  - message: Normalize captured newlines for every synchronous text mode.
+    pr_ids:
+    - '219'
+    timestamp: 1793212867
+  - message: Reject repeated non-empty input to synchronous communicate().
+    pr_ids:
+    - '218'
+    timestamp: 1792096076
+  - message: Honor encoding and errors when decoding registered byte output.
+    pr_ids:
+    - '214'
+    timestamp: 1790040401
+  - message: Fix duplicate asynchronous callback execution and event-loop 
+      blocking when waits are cancelled.
+    pr_ids:
+    - '213'
+    timestamp: 1789958735
+  - message: Raise TimeoutExpired when wait or communicate times out while a 
+      callback is still running.
+    pr_ids:
+    - 210
+    timestamp: 1789917310
+  - message: Preserve existing output when stdin callbacks return no data for a 
+      stream.
+    pr_ids:
+    - 209
+    timestamp: 1789917309
+  doc:
+  - message: Use Python 3.11 for Read the Docs builds.
+    pr_ids:
+    - '0'
+    timestamp: 1798394222
+  other:
+  - message: Fix the pre-commit CI build by updating Black used by blacken-docs.
+    pr_ids:
+    - '228'
+    timestamp: 1798818518
+  - message: Update CI actions and keep the full test matrix running after 
+      failures.
+    pr_ids:
+    - '0'
+    timestamp: 1798479034
+  - message: Require Python 3.11 or newer.
+    pr_ids:
+    - '221'
+    timestamp: 1794787200
+  - message: Drop support for Python 3.8.
+    pr_ids:
+    - '212'
+    timestamp: 1789902452
+previous_release: 1.6.0
+release_date: '2027-01-02'
+release_description: ''
+release_version: 1.7.0
