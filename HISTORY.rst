@@ -1,6 +1,34 @@
 History
 =======
 
+1.7.0 (2027-01-02)  
+------------------
+
+Bug fixes  
+~~~~~~~~~
+* `#227 <https://github.com/aklajnert/pytest-subprocess/pull/227>`_: Honor integer file descriptors passed as stdout or stderr.
+* `#226 <https://github.com/aklajnert/pytest-subprocess/pull/226>`_: Fix command wildcards rejecting repeated matching arguments.
+* `#225 <https://github.com/aklajnert/pytest-subprocess/pull/225>`_: Fix asyncio communicate(input=...) hanging with piped output and a registered wait or callback.
+* `#222 <https://github.com/aklajnert/pytest-subprocess/pull/222>`_: Route stdin callback output to the configured stdout and stderr destinations.
+* `#220 <https://github.com/aklajnert/pytest-subprocess/pull/220>`_: Preserve output bytes when redirecting to text-mode files.
+* `#219 <https://github.com/aklajnert/pytest-subprocess/pull/219>`_: Normalize captured newlines for every synchronous text mode.
+* `#218 <https://github.com/aklajnert/pytest-subprocess/pull/218>`_: Reject repeated non-empty input to synchronous communicate().
+* `#214 <https://github.com/aklajnert/pytest-subprocess/pull/214>`_: Honor encoding and errors when decoding registered byte output.
+* `#213 <https://github.com/aklajnert/pytest-subprocess/pull/213>`_: Fix duplicate asynchronous callback execution and event-loop blocking when waits are cancelled.
+* `#210 <https://github.com/aklajnert/pytest-subprocess/pull/210>`_: Raise TimeoutExpired when wait or communicate times out while a callback is still running.
+* `#209 <https://github.com/aklajnert/pytest-subprocess/pull/209>`_: Preserve existing output when stdin callbacks return no data for a stream.
+
+Documentation changes  
+~~~~~~~~~~~~~~~~~~~~~
+* `#0 <https://github.com/aklajnert/pytest-subprocess/pull/0>`_: Use Python 3.11 for Read the Docs builds.
+
+Other changes  
+~~~~~~~~~~~~~
+* `#228 <https://github.com/aklajnert/pytest-subprocess/pull/228>`_: Fix the pre-commit CI build by updating Black used by blacken-docs.
+* `#0 <https://github.com/aklajnert/pytest-subprocess/pull/0>`_: Update CI actions and keep the full test matrix running after failures.
+* `#221 <https://github.com/aklajnert/pytest-subprocess/pull/221>`_: Require Python 3.11 or newer.
+* `#212 <https://github.com/aklajnert/pytest-subprocess/pull/212>`_: Drop support for Python 3.8.
+
 1.6.0 (2026-05-10)  
 ------------------
 

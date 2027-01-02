@@ -1,5 +1,0 @@
-message: Honor integer file descriptors passed as stdout or stderr.
-pr_ids:
-- '227'
-timestamp: 1798815555
-type: bug

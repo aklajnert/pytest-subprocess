@@ -1,5 +1,0 @@
-message: Reject repeated non-empty input to synchronous communicate().
-pr_ids:
-- '218'
-timestamp: 1792096076
-type: bug
